@@ -11,11 +11,21 @@ const STATUS = {
   SUCCESS: 'success',
 }
 
+const COLUMNS = [
+  { field: 'brand', label: 'Proizvođač', render: (device) => device.brand },
+  { field: 'model', label: 'Model', render: (device) => device.model },
+  { field: 'type', label: 'Vrsta', render: (device) => deviceTypeLabel(device.type) },
+  { field: 'serialNumber', label: 'Serijski broj', render: (device) => device.serialNumber },
+  { field: 'clientId', label: 'Klijent', render: (device) => device.client?.name },
+]
+
 function DeviceList() {
   const [devices, setDevices] = useState([])
   const [status, setStatus] = useState(STATUS.IDLE)
   const [errorMessage, setErrorMessage] = useState('')
   const [search, setSearch] = useState('')
+  const [sortField, setSortField] = useState('brand')
+  const [sortDirection, setSortDirection] = useState('asc')
   const debouncedSearch = useDebouncedValue(search)
 
   useEffect(() => {
@@ -24,7 +34,12 @@ function DeviceList() {
     const load = async () => {
       setStatus(STATUS.LOADING)
 
-      const params = { _page: 1, _per_page: 10, _embed: 'client' }
+      const params = {
+        _page: 1,
+        _per_page: 10,
+        _embed: 'client',
+        _sort: sortDirection === 'desc' ? `-${sortField}` : sortField,
+      }
       if (debouncedSearch) {
         params.q = debouncedSearch
       }
@@ -48,7 +63,16 @@ function DeviceList() {
     return () => {
       ignore = true
     }
-  }, [debouncedSearch])
+  }, [debouncedSearch, sortField, sortDirection])
+
+  const toggleSort = (field) => {
+    if (field === sortField) {
+      setSortDirection((current) => (current === 'asc' ? 'desc' : 'asc'))
+      return
+    }
+    setSortField(field)
+    setSortDirection('asc')
+  }
 
   return (
     <div>
@@ -64,32 +88,39 @@ function DeviceList() {
       />
 
       {status === STATUS.IDLE && <p>Popis još nije zatražen.</p>}
-
       {status === STATUS.LOADING && <p>Učitavanje…</p>}
-
       {status === STATUS.EMPTY && <p>Nema uređaja koji odgovaraju pretrazi.</p>}
-
       {status === STATUS.ERROR && <p role="alert">{errorMessage}</p>}
 
       {status === STATUS.SUCCESS && (
         <table>
           <thead>
             <tr>
-              <th>Proizvođač</th>
-              <th>Model</th>
-              <th>Vrsta</th>
-              <th>Serijski broj</th>
-              <th>Klijent</th>
+              {COLUMNS.map((column) => (
+                <th
+                  key={column.field}
+                  aria-sort={
+                    sortField === column.field
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button type="button" onClick={() => toggleSort(column.field)}>
+                    {column.label}
+                    {sortField === column.field && (sortDirection === 'asc' ? ' ▲' : ' ▼')}
+                  </button>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {devices.map((device) => (
               <tr key={device.id}>
-                <td>{device.brand}</td>
-                <td>{device.model}</td>
-                <td>{deviceTypeLabel(device.type)}</td>
-                <td>{device.serialNumber}</td>
-                <td>{device.client?.name}</td>
+                {COLUMNS.map((column) => (
+                  <td key={column.field}>{column.render(device)}</td>
+                ))}
               </tr>
             ))}
           </tbody>
