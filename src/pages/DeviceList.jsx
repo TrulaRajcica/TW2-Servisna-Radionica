@@ -11,6 +11,8 @@ const STATUS = {
   SUCCESS: 'success',
 }
 
+const PER_PAGE_OPTIONS = [10, 20, 50]
+
 const COLUMNS = [
   { field: 'brand', label: 'Proizvođač', render: (device) => device.brand },
   { field: 'model', label: 'Model', render: (device) => device.model },
@@ -26,6 +28,10 @@ function DeviceList() {
   const [search, setSearch] = useState('')
   const [sortField, setSortField] = useState('brand')
   const [sortDirection, setSortDirection] = useState('asc')
+  const [page, setPage] = useState(1)
+  const [perPage, setPerPage] = useState(10)
+  const [totalPages, setTotalPages] = useState(1)
+  const [totalItems, setTotalItems] = useState(0)
   const debouncedSearch = useDebouncedValue(search)
 
   useEffect(() => {
@@ -35,8 +41,8 @@ function DeviceList() {
       setStatus(STATUS.LOADING)
 
       const params = {
-        _page: 1,
-        _per_page: 10,
+        _page: page,
+        _per_page: perPage,
         _embed: 'client',
         _sort: sortDirection === 'desc' ? `-${sortField}` : sortField,
       }
@@ -49,6 +55,8 @@ function DeviceList() {
         if (ignore) return
 
         setDevices(response.data)
+        setTotalPages(response.pages)
+        setTotalItems(response.items)
         setStatus(response.data.length === 0 ? STATUS.EMPTY : STATUS.SUCCESS)
       } catch (error) {
         if (ignore) return
@@ -63,15 +71,26 @@ function DeviceList() {
     return () => {
       ignore = true
     }
-  }, [debouncedSearch, sortField, sortDirection])
+  }, [debouncedSearch, sortField, sortDirection, page, perPage])
 
   const toggleSort = (field) => {
+    setPage(1)
     if (field === sortField) {
       setSortDirection((current) => (current === 'asc' ? 'desc' : 'asc'))
       return
     }
     setSortField(field)
     setSortDirection('asc')
+  }
+
+  const changeSearch = (value) => {
+    setPage(1)
+    setSearch(value)
+  }
+
+  const changePerPage = (value) => {
+    setPage(1)
+    setPerPage(value)
   }
 
   return (
@@ -83,9 +102,22 @@ function DeviceList() {
         id="search"
         type="search"
         value={search}
-        onChange={(event) => setSearch(event.target.value)}
+        onChange={(event) => changeSearch(event.target.value)}
         placeholder="Proizvođač, model, serijski broj…"
       />
+
+      <label htmlFor="perPage">Zapisa po stranici</label>
+      <select
+        id="perPage"
+        value={perPage}
+        onChange={(event) => changePerPage(Number(event.target.value))}
+      >
+        {PER_PAGE_OPTIONS.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
 
       {status === STATUS.IDLE && <p>Popis još nije zatražen.</p>}
       {status === STATUS.LOADING && <p>Učitavanje…</p>}
@@ -93,38 +125,54 @@ function DeviceList() {
       {status === STATUS.ERROR && <p role="alert">{errorMessage}</p>}
 
       {status === STATUS.SUCCESS && (
-        <table>
-          <thead>
-            <tr>
-              {COLUMNS.map((column) => (
-                <th
-                  key={column.field}
-                  aria-sort={
-                    sortField === column.field
-                      ? sortDirection === 'asc'
-                        ? 'ascending'
-                        : 'descending'
-                      : 'none'
-                  }
-                >
-                  <button type="button" onClick={() => toggleSort(column.field)}>
-                    {column.label}
-                    {sortField === column.field && (sortDirection === 'asc' ? ' ▲' : ' ▼')}
-                  </button>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {devices.map((device) => (
-              <tr key={device.id}>
+        <>
+          <table>
+            <thead>
+              <tr>
                 {COLUMNS.map((column) => (
-                  <td key={column.field}>{column.render(device)}</td>
+                  <th
+                    key={column.field}
+                    aria-sort={
+                      sortField === column.field
+                        ? sortDirection === 'asc'
+                          ? 'ascending'
+                          : 'descending'
+                        : 'none'
+                    }
+                  >
+                    <button type="button" onClick={() => toggleSort(column.field)}>
+                      {column.label}
+                      {sortField === column.field && (sortDirection === 'asc' ? ' ▲' : ' ▼')}
+                    </button>
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {devices.map((device) => (
+                <tr key={device.id}>
+                  {COLUMNS.map((column) => (
+                    <td key={column.field}>{column.render(device)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <nav aria-label="Stranicenje">
+            <button type="button" onClick={() => setPage(page - 1)} disabled={page <= 1}>
+              Prethodna
+            </button>
+
+            <span>
+              Stranica {page} od {totalPages} — ukupno {totalItems} uređaja
+            </span>
+
+            <button type="button" onClick={() => setPage(page + 1)} disabled={page >= totalPages}>
+              Sljedeća
+            </button>
+          </nav>
+        </>
       )}
     </div>
   )
