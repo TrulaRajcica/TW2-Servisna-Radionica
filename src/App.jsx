@@ -1,7 +1,24 @@
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import Layout from './components/Layout.jsx'
 import DeviceList from './pages/DeviceList.jsx'
+import NotFound from './pages/NotFound.jsx'
 
 function App() {
-  return <DeviceList />
+  return (
+    <Routes>
+      <Route
+        element={
+          <Layout>
+            <Outlet />
+          </Layout>
+        }
+      >
+        <Route path="/" element={<Navigate to="/devices" replace />} />
+        <Route path="/devices" element={<DeviceList />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  )
 }
 
 export default App
