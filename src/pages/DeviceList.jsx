@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import * as devicesService from '../services/devices.js'
-import { deviceTypeLabel } from '../logic/deviceTypes.js'
+import { DEVICE_TYPES, deviceTypeLabel } from '../logic/deviceTypes.js'
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js'
 
 const STATUS = {
@@ -14,7 +15,11 @@ const STATUS = {
 const PER_PAGE_OPTIONS = [10, 20, 50]
 
 const COLUMNS = [
-  { field: 'brand', label: 'Proizvođač', render: (device) => device.brand },
+  {
+    field: 'brand',
+    label: 'Proizvođač',
+    render: (device) => <Link to={`/devices/${device.id}`}>{device.brand}</Link>,
+  },
   { field: 'model', label: 'Model', render: (device) => device.model },
   { field: 'type', label: 'Vrsta', render: (device) => deviceTypeLabel(device.type) },
   { field: 'serialNumber', label: 'Serijski broj', render: (device) => device.serialNumber },
@@ -26,6 +31,7 @@ function DeviceList() {
   const [status, setStatus] = useState(STATUS.IDLE)
   const [errorMessage, setErrorMessage] = useState('')
   const [search, setSearch] = useState('')
+  const [typeFilter, setTypeFilter] = useState('')
   const [sortField, setSortField] = useState('brand')
   const [sortDirection, setSortDirection] = useState('asc')
   const [page, setPage] = useState(1)
@@ -49,6 +55,9 @@ function DeviceList() {
       if (debouncedSearch) {
         params.q = debouncedSearch
       }
+      if (typeFilter) {
+        params.type = typeFilter
+      }
 
       try {
         const response = await devicesService.getAll(params)
@@ -71,7 +80,7 @@ function DeviceList() {
     return () => {
       ignore = true
     }
-  }, [debouncedSearch, sortField, sortDirection, page, perPage])
+  }, [debouncedSearch, typeFilter, sortField, sortDirection, page, perPage])
 
   const toggleSort = (field) => {
     setPage(1)
@@ -86,6 +95,11 @@ function DeviceList() {
   const changeSearch = (value) => {
     setPage(1)
     setSearch(value)
+  }
+
+  const changeType = (value) => {
+    setPage(1)
+    setTypeFilter(value)
   }
 
   const changePerPage = (value) => {
@@ -105,6 +119,16 @@ function DeviceList() {
         onChange={(event) => changeSearch(event.target.value)}
         placeholder="Proizvođač, model, serijski broj…"
       />
+
+      <label htmlFor="type">Vrsta</label>
+      <select id="type" value={typeFilter} onChange={(event) => changeType(event.target.value)}>
+        <option value="">Sve vrste</option>
+        {DEVICE_TYPES.map((type) => (
+          <option key={type} value={type}>
+            {deviceTypeLabel(type)}
+          </option>
+        ))}
+      </select>
 
       <label htmlFor="perPage">Zapisa po stranici</label>
       <select
