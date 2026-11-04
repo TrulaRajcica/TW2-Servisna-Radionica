@@ -8,9 +8,11 @@ import { useEffect } from 'react'
 import { useDispatch } from 'react-redux'
 import Login from './pages/Login.jsx'
 import { restoreSession } from './store/authSlice.js'
+import DeviceForm from './pages/DeviceForm.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
 
 function App() {
-    const dispatch = useDispatch()
+  const dispatch = useDispatch()
 
   useEffect(() => {
     dispatch(restoreSession())
@@ -27,9 +29,25 @@ function App() {
       >
         <Route path="/" element={<Navigate to="/devices" replace />} />
         <Route path="/devices" element={<DeviceList />} />
+        <Route
+          path="/devices/new"
+          element={
+            <ProtectedRoute>
+              <DeviceForm />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/devices/:id" element={<DeviceDetail />}>
           <Route path="work-orders" element={<DeviceWorkOrders />} />
         </Route>
+        <Route
+          path="/devices/:id/edit"
+          element={
+            <ProtectedRoute>
+              <DeviceForm />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/login" element={<Login />} />
         <Route path="*" element={<NotFound />} />
       </Route>
