@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useSelector } from 'react-redux'
 import * as devicesService from '../services/devices.js'
+import { selectIsLoggedIn } from '../store/authSlice.js'
 import { DEVICE_TYPES, deviceTypeLabel } from '../logic/deviceTypes.js'
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js'
 
@@ -27,6 +29,7 @@ const COLUMNS = [
 ]
 
 function DeviceList() {
+  const isLoggedIn = useSelector(selectIsLoggedIn)
   const [devices, setDevices] = useState([])
   const [status, setStatus] = useState(STATUS.IDLE)
   const [errorMessage, setErrorMessage] = useState('')
@@ -110,6 +113,8 @@ function DeviceList() {
   return (
     <div>
       <h1>Uređaji</h1>
+
+      {isLoggedIn && <Link to="/devices/new">Novi uređaj</Link>}
 
       <label htmlFor="search">Pretraga</label>
       <input

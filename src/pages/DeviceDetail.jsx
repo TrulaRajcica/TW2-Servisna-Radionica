@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link, Outlet, useParams } from 'react-router-dom'
+import { Link, Outlet, useNavigate, useParams } from 'react-router-dom'
+import { useSelector } from 'react-redux'
 import * as devicesService from '../services/devices.js'
 import { deviceTypeLabel } from '../logic/deviceTypes.js'
+import { selectIsLoggedIn } from '../store/authSlice.js'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 
 const STATUS = {
   IDLE: 'idle',
@@ -12,9 +15,13 @@ const STATUS = {
 
 function DeviceDetail() {
   const { id } = useParams()
+  const navigate = useNavigate()
+  const isLoggedIn = useSelector(selectIsLoggedIn)
   const [device, setDevice] = useState(null)
   const [status, setStatus] = useState(STATUS.IDLE)
   const [errorMessage, setErrorMessage] = useState('')
+  const [isConfirming, setIsConfirming] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   useEffect(() => {
     let ignore = false
@@ -42,6 +49,21 @@ function DeviceDetail() {
       ignore = true
     }
   }, [id])
+
+  const handleDelete = async () => {
+    if (isDeleting) return
+
+    setIsDeleting(true)
+
+    try {
+      await devicesService.remove(id)
+      navigate('/devices', { replace: true })
+    } catch (error) {
+      setErrorMessage(error.message)
+      setIsConfirming(false)
+      setIsDeleting(false)
+    }
+  }
 
   return (
     <div>
@@ -72,6 +94,25 @@ function DeviceDetail() {
               {device.client?.email} · {device.client?.phone}
             </dd>
           </dl>
+
+          {isLoggedIn && !isConfirming && (
+            <>
+              <Link to={`/devices/${device.id}/edit`}>Uredi</Link>
+              <button type="button" onClick={() => setIsConfirming(true)}>
+                Obriši
+              </button>
+            </>
+          )}
+
+          {isLoggedIn && isConfirming && (
+            <ConfirmDialog
+              message={`Obrisati uređaj ${device.brand} ${device.model}? Brišu se i njegovi radni nalozi.`}
+              confirmLabel="Obriši"
+              onConfirm={handleDelete}
+              onCancel={() => setIsConfirming(false)}
+              busy={isDeleting}
+            />
+          )}
 
           <Link to={`/devices/${device.id}/work-orders`}>Prikaži radne naloge</Link>
 
