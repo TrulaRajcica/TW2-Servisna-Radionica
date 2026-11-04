@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Outlet, useParams } from 'react-router-dom'
 import * as devicesService from '../services/devices.js'
 import { deviceTypeLabel } from '../logic/deviceTypes.js'
 
@@ -72,6 +72,10 @@ function DeviceDetail() {
               {device.client?.email} · {device.client?.phone}
             </dd>
           </dl>
+
+          <Link to={`/devices/${device.id}/work-orders`}>Prikaži radne naloge</Link>
+
+          <Outlet />
         </>
       )}
     </div>
