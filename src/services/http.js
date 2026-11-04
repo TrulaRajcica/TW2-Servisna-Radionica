@@ -38,7 +38,7 @@ client.interceptors.response.use(
 
     if (status === 401) {
       throw new RequestError({
-        message: 'Prijava je istekla. Prijavite se ponovno.',
+        message: data?.message ?? 'Prijava je istekla. Prijavite se ponovno.',
         kind: 'auth',
         status,
       })
