@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useSelector } from 'react-redux'
-import * as devicesService from '../services/devices.js'
-import { selectIsLoggedIn } from '../store/authSlice.js'
+import { useDispatch, useSelector } from 'react-redux'
 import { DEVICE_TYPES, deviceTypeLabel } from '../logic/deviceTypes.js'
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js'
-
-const STATUS = {
-  IDLE: 'idle',
-  LOADING: 'loading',
-  EMPTY: 'empty',
-  ERROR: 'error',
-  SUCCESS: 'success',
-}
+import { selectIsLoggedIn } from '../store/authSlice.js'
+import {
+  DEVICES_STATUS,
+  fetchDevices,
+  selectDevicePages,
+  selectDeviceTotal,
+  selectDevices,
+  selectDevicesError,
+  selectDevicesStatus,
+} from '../store/devicesSlice.js'
 
 const PER_PAGE_OPTIONS = [10, 20, 50]
 
@@ -29,61 +29,38 @@ const COLUMNS = [
 ]
 
 function DeviceList() {
+  const dispatch = useDispatch()
   const isLoggedIn = useSelector(selectIsLoggedIn)
-  const [devices, setDevices] = useState([])
-  const [status, setStatus] = useState(STATUS.IDLE)
-  const [errorMessage, setErrorMessage] = useState('')
+  const devices = useSelector(selectDevices)
+  const status = useSelector(selectDevicesStatus)
+  const errorMessage = useSelector(selectDevicesError)
+  const totalPages = useSelector(selectDevicePages)
+  const totalItems = useSelector(selectDeviceTotal)
+
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [sortField, setSortField] = useState('brand')
   const [sortDirection, setSortDirection] = useState('asc')
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
-  const [totalPages, setTotalPages] = useState(1)
-  const [totalItems, setTotalItems] = useState(0)
   const debouncedSearch = useDebouncedValue(search)
 
   useEffect(() => {
-    let ignore = false
-
-    const load = async () => {
-      setStatus(STATUS.LOADING)
-
-      const params = {
-        _page: page,
-        _per_page: perPage,
-        _embed: 'client',
-        _sort: sortDirection === 'desc' ? `-${sortField}` : sortField,
-      }
-      if (debouncedSearch) {
-        params.q = debouncedSearch
-      }
-      if (typeFilter) {
-        params.type = typeFilter
-      }
-
-      try {
-        const response = await devicesService.getAll(params)
-        if (ignore) return
-
-        setDevices(response.data)
-        setTotalPages(response.pages)
-        setTotalItems(response.items)
-        setStatus(response.data.length === 0 ? STATUS.EMPTY : STATUS.SUCCESS)
-      } catch (error) {
-        if (ignore) return
-
-        setErrorMessage(error.message)
-        setStatus(STATUS.ERROR)
-      }
+    const params = {
+      _page: page,
+      _per_page: perPage,
+      _embed: 'client',
+      _sort: sortDirection === 'desc' ? `-${sortField}` : sortField,
+    }
+    if (debouncedSearch) {
+      params.q = debouncedSearch
+    }
+    if (typeFilter) {
+      params.type = typeFilter
     }
 
-    load()
-
-    return () => {
-      ignore = true
-    }
-  }, [debouncedSearch, typeFilter, sortField, sortDirection, page, perPage])
+    dispatch(fetchDevices(params))
+  }, [dispatch, debouncedSearch, typeFilter, sortField, sortDirection, page, perPage])
 
   const toggleSort = (field) => {
     setPage(1)
@@ -114,46 +91,60 @@ function DeviceList() {
     <div>
       <h1>Uređaji</h1>
 
-      {isLoggedIn && <Link to="/devices/new">Novi uređaj</Link>}
+      {isLoggedIn && (
+        <p className="actions">
+          <Link className="btn-link" to="/devices/new">
+            Novi uređaj
+          </Link>
+        </p>
+      )}
 
-      <label htmlFor="search">Pretraga</label>
-      <input
-        id="search"
-        type="search"
-        value={search}
-        onChange={(event) => changeSearch(event.target.value)}
-        placeholder="Proizvođač, model, serijski broj…"
-      />
+      <div className="toolbar">
+        <div className="field">
+          <label htmlFor="search">Pretraga</label>
+          <input
+            id="search"
+            type="search"
+            value={search}
+            onChange={(event) => changeSearch(event.target.value)}
+            placeholder="Proizvođač, model, serijski broj…"
+          />
+        </div>
 
-      <label htmlFor="type">Vrsta</label>
-      <select id="type" value={typeFilter} onChange={(event) => changeType(event.target.value)}>
-        <option value="">Sve vrste</option>
-        {DEVICE_TYPES.map((type) => (
-          <option key={type} value={type}>
-            {deviceTypeLabel(type)}
-          </option>
-        ))}
-      </select>
+        <div className="field">
+          <label htmlFor="type">Vrsta</label>
+          <select id="type" value={typeFilter} onChange={(event) => changeType(event.target.value)}>
+            <option value="">Sve vrste</option>
+            {DEVICE_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {deviceTypeLabel(type)}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <label htmlFor="perPage">Zapisa po stranici</label>
-      <select
-        id="perPage"
-        value={perPage}
-        onChange={(event) => changePerPage(Number(event.target.value))}
-      >
-        {PER_PAGE_OPTIONS.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+        <div className="field">
+          <label htmlFor="perPage">Zapisa po stranici</label>
+          <select
+            id="perPage"
+            value={perPage}
+            onChange={(event) => changePerPage(Number(event.target.value))}
+          >
+            {PER_PAGE_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
-      {status === STATUS.IDLE && <p>Popis još nije zatražen.</p>}
-      {status === STATUS.LOADING && <p>Učitavanje…</p>}
-      {status === STATUS.EMPTY && <p>Nema uređaja koji odgovaraju pretrazi.</p>}
-      {status === STATUS.ERROR && <p role="alert">{errorMessage}</p>}
+      {status === DEVICES_STATUS.IDLE && <p>Popis još nije zatražen.</p>}
+      {status === DEVICES_STATUS.LOADING && <p>Učitavanje…</p>}
+      {status === DEVICES_STATUS.EMPTY && <p>Nema uređaja koji odgovaraju pretrazi.</p>}
+      {status === DEVICES_STATUS.FAILED && <p role="alert">{errorMessage}</p>}
 
-      {status === STATUS.SUCCESS && (
+      {status === DEVICES_STATUS.SUCCEEDED && (
         <>
           <table>
             <thead>
@@ -181,7 +172,9 @@ function DeviceList() {
               {devices.map((device) => (
                 <tr key={device.id}>
                   {COLUMNS.map((column) => (
-                    <td key={column.field}>{column.render(device)}</td>
+                    <td key={column.field} data-label={column.label}>
+                      {column.render(device)}
+                    </td>
                   ))}
                 </tr>
               ))}
@@ -194,7 +187,7 @@ function DeviceList() {
             </button>
 
             <span>
-              Stranica {page} od {totalPages} — ukupno {totalItems} uređaja
+              Stranica {page} od {totalPages} - ukupno {totalItems} uređaja
             </span>
 
             <button type="button" onClick={() => setPage(page + 1)} disabled={page >= totalPages}>

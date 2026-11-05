@@ -115,7 +115,7 @@ function DeviceForm() {
 
       {generalError && <p role="alert">{generalError}</p>}
 
-      <div>
+      <div className="field">
         <label htmlFor="clientId">Klijent</label>
         <select
           id="clientId"
@@ -133,7 +133,7 @@ function DeviceForm() {
         {errors.clientId && <span role="alert">{errors.clientId}</span>}
       </div>
 
-      <div>
+      <div className="field">
         <label htmlFor="type">Vrsta</label>
         <select
           id="type"
@@ -151,7 +151,7 @@ function DeviceForm() {
         {errors.type && <span role="alert">{errors.type}</span>}
       </div>
 
-      <div>
+      <div className="field">
         <label htmlFor="brand">Proizvođač</label>
         <input
           id="brand"
@@ -163,7 +163,7 @@ function DeviceForm() {
         {errors.brand && <span role="alert">{errors.brand}</span>}
       </div>
 
-      <div>
+      <div className="field">
         <label htmlFor="model">Model</label>
         <input
           id="model"
@@ -175,7 +175,7 @@ function DeviceForm() {
         {errors.model && <span role="alert">{errors.model}</span>}
       </div>
 
-      <div>
+      <div className="field">
         <label htmlFor="serialNumber">Serijski broj</label>
         <input
           id="serialNumber"
@@ -187,7 +187,7 @@ function DeviceForm() {
         {errors.serialNumber && <span role="alert">{errors.serialNumber}</span>}
       </div>
 
-      <button type="submit" disabled={isSubmitting}>
+      <button type="submit" className="btn-primary" disabled={isSubmitting}>
         {isSubmitting ? 'Spremanje…' : 'Spremi'}
       </button>
 

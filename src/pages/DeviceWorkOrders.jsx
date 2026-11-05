@@ -69,7 +69,7 @@ function DeviceWorkOrders() {
               <tr key={order.id}>
                 <td>{order.orderNumber}</td>
                 <td>{order.receivedAt}</td>
-                <td>{order.pickupAt ?? '—'}</td>
+                <td>{order.pickupAt ?? '-'}</td>
                 <td>{statusLabel(order.status)}</td>
                 <td>{order.description}</td>
               </tr>

@@ -96,12 +96,14 @@ function DeviceDetail() {
           </dl>
 
           {isLoggedIn && !isConfirming && (
-            <>
-              <Link to={`/devices/${device.id}/edit`}>Uredi</Link>
-              <button type="button" onClick={() => setIsConfirming(true)}>
+            <div className="actions">
+              <Link className="btn-link" to={`/devices/${device.id}/edit`}>
+                Uredi
+              </Link>
+              <button type="button" className="btn-danger" onClick={() => setIsConfirming(true)}>
                 Obriši
               </button>
-            </>
+            </div>
           )}
 
           {isLoggedIn && isConfirming && (

@@ -37,7 +37,7 @@ function Login() {
 
       {errorMessage && <p role="alert">{errorMessage}</p>}
 
-      <div>
+      <div className="field">
         <label htmlFor="email">Adresa e-pošte</label>
         <input
           id="email"
@@ -49,7 +49,7 @@ function Login() {
         />
       </div>
 
-      <div>
+      <div className="field">
         <label htmlFor="password">Lozinka</label>
         <input
           id="password"
@@ -61,7 +61,7 @@ function Login() {
         />
       </div>
 
-      <button type="submit" disabled={isSubmitting}>
+      <button type="submit" className="btn-primary" disabled={isSubmitting}>
         {isSubmitting ? 'Prijava u tijeku…' : 'Prijavi se'}
       </button>
     </form>

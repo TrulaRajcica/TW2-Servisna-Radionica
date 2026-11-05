@@ -28,7 +28,7 @@ function Layout({ children }) {
       <main>{children}</main>
 
       <footer>
-        <small>Servisna radionica — Tehnologije weba 2</small>
+        <small>Servisna radionica - Tehnologije weba 2</small>
       </footer>
     </div>
   )

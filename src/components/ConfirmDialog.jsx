@@ -3,7 +3,7 @@ function ConfirmDialog({ message, confirmLabel, onConfirm, onCancel, busy }) {
     <div role="alertdialog" aria-label={message}>
       <p>{message}</p>
 
-      <button type="button" onClick={onConfirm} disabled={busy}>
+      <button type="button" className="btn-danger" onClick={onConfirm} disabled={busy}>
         {busy ? 'U tijeku…' : confirmLabel}
       </button>
 
