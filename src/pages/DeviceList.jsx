@@ -13,8 +13,14 @@ import {
   selectDevicesError,
   selectDevicesStatus,
 } from '../store/devicesSlice.js'
+import TextField from '../components/TextField.jsx'
+import SelectField from '../components/SelectField.jsx'
+import DeviceTable from '../components/DeviceTable.jsx'
+import Pagination from '../components/Pagination.jsx'
 
-const PER_PAGE_OPTIONS = [10, 20, 50]
+const PER_PAGE_OPTIONS = [10, 20, 50].map((value) => ({ value, label: String(value) }))
+
+const TYPE_OPTIONS = DEVICE_TYPES.map((type) => ({ value: type, label: deviceTypeLabel(type) }))
 
 const COLUMNS = [
   {
@@ -84,7 +90,7 @@ function DeviceList() {
 
   const changePerPage = (value) => {
     setPage(1)
-    setPerPage(value)
+    setPerPage(Number(value))
   }
 
   return (
@@ -100,43 +106,31 @@ function DeviceList() {
       )}
 
       <div className="toolbar">
-        <div className="field">
-          <label htmlFor="search">Pretraga</label>
-          <input
-            id="search"
-            type="search"
-            value={search}
-            onChange={(event) => changeSearch(event.target.value)}
-            placeholder="Proizvođač, model, serijski broj…"
-          />
-        </div>
+        <TextField
+          id="search"
+          type="search"
+          label="Pretraga"
+          value={search}
+          onChange={changeSearch}
+          placeholder="Proizvođač, model, serijski broj…"
+        />
 
-        <div className="field">
-          <label htmlFor="type">Vrsta</label>
-          <select id="type" value={typeFilter} onChange={(event) => changeType(event.target.value)}>
-            <option value="">Sve vrste</option>
-            {DEVICE_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {deviceTypeLabel(type)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          id="type"
+          label="Vrsta"
+          value={typeFilter}
+          onChange={changeType}
+          options={TYPE_OPTIONS}
+          placeholder="Sve vrste"
+        />
 
-        <div className="field">
-          <label htmlFor="perPage">Zapisa po stranici</label>
-          <select
-            id="perPage"
-            value={perPage}
-            onChange={(event) => changePerPage(Number(event.target.value))}
-          >
-            {PER_PAGE_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          id="perPage"
+          label="Zapisa po stranici"
+          value={perPage}
+          onChange={changePerPage}
+          options={PER_PAGE_OPTIONS}
+        />
       </div>
 
       {status === DEVICES_STATUS.IDLE && <p>Popis još nije zatražen.</p>}
@@ -146,54 +140,21 @@ function DeviceList() {
 
       {status === DEVICES_STATUS.SUCCEEDED && (
         <>
-          <table>
-            <thead>
-              <tr>
-                {COLUMNS.map((column) => (
-                  <th
-                    key={column.field}
-                    aria-sort={
-                      sortField === column.field
-                        ? sortDirection === 'asc'
-                          ? 'ascending'
-                          : 'descending'
-                        : 'none'
-                    }
-                  >
-                    <button type="button" onClick={() => toggleSort(column.field)}>
-                      {column.label}
-                      {sortField === column.field && (sortDirection === 'asc' ? ' ▲' : ' ▼')}
-                    </button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {devices.map((device) => (
-                <tr key={device.id}>
-                  {COLUMNS.map((column) => (
-                    <td key={column.field} data-label={column.label}>
-                      {column.render(device)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DeviceTable
+            devices={devices}
+            columns={COLUMNS}
+            sortField={sortField}
+            sortDirection={sortDirection}
+            onSort={toggleSort}
+          />
 
-          <nav aria-label="Stranicenje">
-            <button type="button" onClick={() => setPage(page - 1)} disabled={page <= 1}>
-              Prethodna
-            </button>
-
-            <span>
-              Stranica {page} od {totalPages} - ukupno {totalItems} uređaja
-            </span>
-
-            <button type="button" onClick={() => setPage(page + 1)} disabled={page >= totalPages}>
-              Sljedeća
-            </button>
-          </nav>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            itemLabel="uređaja"
+            onChange={setPage}
+          />
         </>
       )}
     </div>
