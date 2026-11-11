@@ -10,6 +10,7 @@ import Login from './pages/Login.jsx'
 import { restoreSession } from './store/authSlice.js'
 import DeviceForm from './pages/DeviceForm.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
+import ClientList from './pages/ClientList.jsx'
 
 function App() {
   const dispatch = useDispatch()
@@ -48,6 +49,7 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/clients" element={<ClientList />} />
         <Route path="/login" element={<Login />} />
         <Route path="*" element={<NotFound />} />
       </Route>

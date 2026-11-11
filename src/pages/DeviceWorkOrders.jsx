@@ -1,59 +1,31 @@
-import { useEffect, useState } from 'react'
+import { useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import * as workOrdersService from '../services/workOrders.js'
 import { statusLabel } from '../logic/workOrderStatus.js'
+import { RESOURCE_STATUS, useApiResource } from '../hooks/useApiResource.js'
 
-const STATUS = {
-  IDLE: 'idle',
-  LOADING: 'loading',
-  EMPTY: 'empty',
-  ERROR: 'error',
-  SUCCESS: 'success',
-}
+const byNewestFirst = (orders) =>
+  [...orders].sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))
 
 function DeviceWorkOrders() {
   const { id } = useParams()
-  const [orders, setOrders] = useState([])
-  const [status, setStatus] = useState(STATUS.IDLE)
-  const [errorMessage, setErrorMessage] = useState('')
 
-  useEffect(() => {
-    let ignore = false
+  const loader = useCallback(() => workOrdersService.getForDevice(id), [id])
+  const { data, status, errorMessage } = useApiResource(loader)
 
-    const load = async () => {
-      setStatus(STATUS.LOADING)
-
-      try {
-        const data = await workOrdersService.getForDevice(id)
-        if (ignore) return
-
-        setOrders(data)
-        setStatus(data.length === 0 ? STATUS.EMPTY : STATUS.SUCCESS)
-      } catch (error) {
-        if (ignore) return
-
-        setErrorMessage(error.message)
-        setStatus(STATUS.ERROR)
-      }
-    }
-
-    load()
-
-    return () => {
-      ignore = true
-    }
-  }, [id])
+  const orders = data ? byNewestFirst(data) : []
+  const isEmpty = status === RESOURCE_STATUS.SUCCESS && orders.length === 0
 
   return (
     <section>
       <h2>Radni nalozi</h2>
 
-      {status === STATUS.IDLE && <p>Nalozi još nisu zatraženi.</p>}
-      {status === STATUS.LOADING && <p>Učitavanje naloga…</p>}
-      {status === STATUS.EMPTY && <p>Ovaj uređaj nema radnih naloga.</p>}
-      {status === STATUS.ERROR && <p role="alert">{errorMessage}</p>}
+      {status === RESOURCE_STATUS.IDLE && <p>Nalozi još nisu zatraženi.</p>}
+      {status === RESOURCE_STATUS.LOADING && <p>Učitavanje naloga…</p>}
+      {status === RESOURCE_STATUS.ERROR && <p role="alert">{errorMessage}</p>}
+      {isEmpty && <p>Ovaj uređaj nema radnih naloga.</p>}
 
-      {status === STATUS.SUCCESS && (
+      {status === RESOURCE_STATUS.SUCCESS && !isEmpty && (
         <table>
           <thead>
             <tr>
@@ -67,11 +39,11 @@ function DeviceWorkOrders() {
           <tbody>
             {orders.map((order) => (
               <tr key={order.id}>
-                <td>{order.orderNumber}</td>
-                <td>{order.receivedAt}</td>
-                <td>{order.pickupAt ?? '-'}</td>
-                <td>{statusLabel(order.status)}</td>
-                <td>{order.description}</td>
+                <td data-label="Broj naloga">{order.orderNumber}</td>
+                <td data-label="Zaprimljen">{order.receivedAt}</td>
+                <td data-label="Preuzet">{order.pickupAt ?? '-'}</td>
+                <td data-label="Status">{statusLabel(order.status)}</td>
+                <td data-label="Opis kvara">{order.description}</td>
               </tr>
             ))}
           </tbody>

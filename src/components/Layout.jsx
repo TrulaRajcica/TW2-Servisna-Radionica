@@ -11,6 +11,7 @@ function Layout({ children }) {
       <header>
         <nav aria-label="Glavna navigacija">
           <Link to="/devices">Uređaji</Link>
+          <Link to="/clients">Klijenti</Link>
 
           {user ? (
             <>

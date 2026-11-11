@@ -1,54 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, Outlet, useNavigate, useParams } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import * as devicesService from '../services/devices.js'
 import { deviceTypeLabel } from '../logic/deviceTypes.js'
 import { selectIsLoggedIn } from '../store/authSlice.js'
+import { RESOURCE_STATUS, useApiResource } from '../hooks/useApiResource.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
-
-const STATUS = {
-  IDLE: 'idle',
-  LOADING: 'loading',
-  ERROR: 'error',
-  SUCCESS: 'success',
-}
 
 function DeviceDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const isLoggedIn = useSelector(selectIsLoggedIn)
-  const [device, setDevice] = useState(null)
-  const [status, setStatus] = useState(STATUS.IDLE)
-  const [errorMessage, setErrorMessage] = useState('')
+
+  const loader = useCallback(() => devicesService.getOne(id), [id])
+  const { data: device, status, errorMessage } = useApiResource(loader)
+
   const [isConfirming, setIsConfirming] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
-
-  useEffect(() => {
-    let ignore = false
-
-    const load = async () => {
-      setStatus(STATUS.LOADING)
-
-      try {
-        const data = await devicesService.getOne(id)
-        if (ignore) return
-
-        setDevice(data)
-        setStatus(STATUS.SUCCESS)
-      } catch (error) {
-        if (ignore) return
-
-        setErrorMessage(error.message)
-        setStatus(STATUS.ERROR)
-      }
-    }
-
-    load()
-
-    return () => {
-      ignore = true
-    }
-  }, [id])
+  const [deleteError, setDeleteError] = useState('')
 
   const handleDelete = async () => {
     if (isDeleting) return
@@ -59,7 +28,7 @@ function DeviceDetail() {
       await devicesService.remove(id)
       navigate('/devices', { replace: true })
     } catch (error) {
-      setErrorMessage(error.message)
+      setDeleteError(error.message)
       setIsConfirming(false)
       setIsDeleting(false)
     }
@@ -69,11 +38,12 @@ function DeviceDetail() {
     <div>
       <Link to="/devices">← Natrag na popis</Link>
 
-      {status === STATUS.IDLE && <p>Uređaj još nije zatražen.</p>}
-      {status === STATUS.LOADING && <p>Učitavanje…</p>}
-      {status === STATUS.ERROR && <p role="alert">{errorMessage}</p>}
+      {status === RESOURCE_STATUS.IDLE && <p>Uređaj još nije zatražen.</p>}
+      {status === RESOURCE_STATUS.LOADING && <p>Učitavanje…</p>}
+      {status === RESOURCE_STATUS.ERROR && <p role="alert">{errorMessage}</p>}
+      {deleteError && <p role="alert">{deleteError}</p>}
 
-      {status === STATUS.SUCCESS && device && (
+      {status === RESOURCE_STATUS.SUCCESS && device && (
         <>
           <h1>
             {device.brand} {device.model}
